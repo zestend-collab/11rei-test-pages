@@ -177,6 +177,7 @@
 </style>
 <script src="/menu.js"></script>
 <script src="/banniere.js"></script>
+<link rel="canonical" href="https://www.11regimentetranger.com/recensement-a-confirmer">
 </head>
 <body>
 
@@ -328,14 +329,19 @@ function filterList(query){
 }
 
 function init(){
-  document.getElementById('count').textContent = PEOPLE.length + ' fiches';
-  document.getElementById('list').innerHTML = PEOPLE.map(renderCard).join('') +
-    '<div class="no-results" id="no-results">Aucune fiche ne correspond à cette recherche.</div>';
-
-  PEOPLE.forEach(p => {
-    const card = document.getElementById(p.id);
-    if(card) card.dataset.searchIndex = buildSearchIndex(p);
-  });
+  // Les fiches sont normalement deja ecrites dans le HTML par Python (lisibles par Google).
+  // Repli : si la liste est vide (ex. page "a confirmer", qui reutilise ce gabarit), on les
+  // fabrique ici a partir de PEOPLE, comme avant.
+  const listEl = document.getElementById('list');
+  if(!listEl.querySelector('.card')){
+    listEl.innerHTML = PEOPLE.map(renderCard).join('') +
+      '<div class="no-results" id="no-results">Aucune fiche ne correspond à cette recherche.</div>';
+    PEOPLE.forEach(p => {
+      const card = document.getElementById(p.id);
+      if(card) card.dataset.searchIndex = buildSearchIndex(p);
+    });
+  }
+  document.getElementById('count').textContent = listEl.querySelectorAll('.card').length + ' fiches';
 
   document.getElementById('search').addEventListener('input', e => filterList(e.target.value));
   document.getElementById('reset-btn').addEventListener('click', () => {
