@@ -314,7 +314,10 @@ function toggleCard(id, forceOpen){
 }
 
 function normalize(s){
-  return (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  // Meme regle que _normalize_js() cote Python : modifier les deux ensemble.
+  return (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/ł/g,'l').replace(/ø/g,'o').replace(/đ/g,'d').replace(/ı/g,'i')
+    .replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/ß/g,'ss').replace(/[’‘ʼ`]/g,"'");
 }
 
 function buildSearchIndex(p){
