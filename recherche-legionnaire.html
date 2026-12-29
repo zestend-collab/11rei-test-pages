@@ -129,15 +129,6 @@
     td.date,td.grade{display:none}
   }
 </style>
-<link rel="canonical" href="https://www.11regimentetranger.com/recherche-legionnaire">
-<meta property="og:site_name" content="11e REI — Légion étrangère 1939-1940">
-<meta property="og:locale" content="fr_FR">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://www.11regimentetranger.com/recherche-legionnaire">
-<meta property="og:title" content="Recensement — 11ᵉ Régiment Étranger d'Infanterie">
-<meta property="og:description" content="Recherchez un légionnaire du 11e régiment étranger d'infanterie par nom dans le recensement du site (1939-1940).">
-<meta property="og:image" content="https://raw.githubusercontent.com/zestend-collab/11rei-bannieres/main/banniere-arborescence.jpg">
-<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 <script src="/menu.js"></script>
@@ -191,8 +182,8 @@
   <table id="main-table" style="display:none">
     <thead>
       <tr>
-        <th data-col="num" class="sorted">N° <span class="si">↑</span></th>
-        <th data-col="Nom">Nom <span class="si">↕</span></th>
+        <th data-col="num">N° <span class="si">↕</span></th>
+        <th data-col="Nom" class="sorted">Nom <span class="si">↑</span></th>
         <th data-col="date">Naissance <span class="si">↕</span></th>
         <th data-col="grade">Grade <span class="si">↕</span></th>
         <th data-col="Cie1">Compagnie <span class="si">↕</span></th>
@@ -211,12 +202,28 @@
 
 <script src="data.js?v=202612290926"></script>
 <script>
-let sortCol='num', sortDir=1;
+let sortCol='Nom', sortDir=1; // ordre alphabetique a l'ouverture de la page
 
 // Minuscules + accents retires : "ŠÁMAL" -> "samal", "Vavřík" -> "vavrik".
 // Sert a la recherche et au tri, pour que les noms accentues se trouvent et se classent normalement.
 function norm(s){
-  return (s==null?'':String(s)).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  return (s==null?'':String(s)).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/ł/g,'l').replace(/ø/g,'o').replace(/đ/g,'d').replace(/ı/g,'i')
+    .replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/ß/g,'ss').replace(/[’‘ʼ`]/g,"'");
+}
+
+// Cle de tri alphabetique : nom de famille, puis prenom, sans accents, apostrophes ni "?" en tete.
+// On trie sur le nom tel qu'il est affiche ("WAVRIK/VAVŘÍK" se classe a W).
+function cleNom(d){
+  if(d._cle) return d._cle;
+  const propre=s=>norm(s).replace(/[^a-z0-9]+/g,' ').trim();
+  let famille=d.NomFamille||'';
+  if(!d.Nom.startsWith(famille)){
+    const m=d.Nom.match(/^[^a-z\u00df-\u00f6\u00f8-\u00ff"]+(?=\s|$)/);
+    famille=m?m[0].trim():d.Nom;
+  }
+  const reste=d.Nom.slice(famille.length).replace(/^\/\S+/,'');
+  return d._cle=[propre(famille),propre(reste)];
 }
 
 // Tronque le texte de décès : ne garde que "Mort le <date>" (avec heure éventuelle)
@@ -396,6 +403,14 @@ function filterAndRender(){
   });
 
   rows.sort((a,b)=>{
+    if(sortCol==='Nom'){
+      // Les fiches "a confirmer" (page a part) restent regroupees en fin de liste.
+      const ca=a.LettreDossier==='a-confirmer'?1:0, cb=b.LettreDossier==='a-confirmer'?1:0;
+      if(ca!==cb) return ca-cb;
+      const ka=cleNom(a), kb=cleNom(b);
+      for(let i=0;i<2;i++) if(ka[i]!==kb[i]) return ka[i]<kb[i]?-sortDir:sortDir;
+      return 0;
+    }
     let va=a[sortCol]??'', vb=b[sortCol]??'';
     if(sortCol==='num'){va=+va||0;vb=+vb||0;}
     else{va=norm(va);vb=norm(vb);}
